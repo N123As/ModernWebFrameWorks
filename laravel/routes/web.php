@@ -8,3 +8,5 @@ Route::get('/', function () {
 });
 
 Route::get('/test', [TestController::class, 'test'])->name('test');
+
+Route::view('/services','services.index')->name('services.page');
