@@ -13,6 +13,11 @@ final class Version20261118000100 extends AbstractMigration
     public function getDescription(): string { return 'Таблиця послуг автосервісу'; }
 
     /**
+     * @return bool
+     */
+    public function isTransactional(): bool { return false; }
+
+    /**
      * @param Schema $schema
      * @return void
      */

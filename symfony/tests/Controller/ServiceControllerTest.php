@@ -8,27 +8,8 @@ use Doctrine\ORM\Tools\SchemaTool;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
-class ServiceControllerTest extends WebTestCase
+class ServiceControllerTest extends \App\Tests\DbTestCase
 {
-    private KernelBrowser $client;
-
-    /**
-     * @return void
-     */
-    protected function setUp(): void
-    {
-        $this->client=static::createClient();
-        $em=static::getContainer()->get(EntityManagerInterface::class);
-        $params=$em->getConnection()->getParams();
-        if(self::$kernel->getEnvironment()!='test' || !str_ends_with(str_replace('\\','/',$params['path']??''),'/test.db')) {
-            throw new \RuntimeException('CRUD tests require the separate test.db database');
-        }
-        $meta=[$em->getClassMetadata(Service::class)];
-        $schema=new SchemaTool($em);
-        $schema->dropSchema($meta);
-        $schema->createSchema($meta);
-    }
-
     /**
      * @return array
      */

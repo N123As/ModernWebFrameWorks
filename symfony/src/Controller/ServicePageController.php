@@ -14,6 +14,6 @@ class ServicePageController extends AbstractController
     #[Route('/services',name: 'service_page',methods: ['GET'])]
     public function index(): Response
     {
-        return $this->render('service/index.html.twig');
+        return $this->redirectToRoute('garage');
     }
 }

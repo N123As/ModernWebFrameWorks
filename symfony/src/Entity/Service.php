@@ -2,10 +2,9 @@
 
 namespace App\Entity;
 
-use App\Repository\ServiceRepository;
 use Doctrine\ORM\Mapping as ORM;
 
-#[ORM\Entity(repositoryClass: ServiceRepository::class)]
+#[ORM\Entity(repositoryClass: \App\Repository\ServiceRepository::class)]
 #[ORM\Table(name: 'services')]
 class Service
 {
@@ -20,11 +19,11 @@ class Service
     #[ORM\Column(type: 'text')]
     private string $description='';
 
-    #[ORM\Column(type: 'decimal', precision: 10, scale: 2)]
+    #[ORM\Column(type: 'decimal',precision: 10,scale: 2)]
     private string $price='0.00';
 
     #[ORM\Column]
-    private int $duration=1;
+    private int $duration=0;
 
     /**
      * @return int|null
@@ -35,44 +34,47 @@ class Service
      */
     public function getName(): string { return $this->name; }
     /**
-     * @param string $name
+     * @param string $value
      * @return self
      */
-    public function setName(string $name): self { $this->name=$name; return $this; }
+    public function setName(string $value): self { $this->name=$value;return $this; }
     /**
      * @return string
      */
     public function getDescription(): string { return $this->description; }
     /**
-     * @param string $description
+     * @param string $value
      * @return self
      */
-    public function setDescription(string $description): self { $this->description=$description; return $this; }
+    public function setDescription(string $value): self { $this->description=$value;return $this; }
     /**
      * @return string
      */
     public function getPrice(): string { return number_format((float)$this->price,2,'.',''); }
     /**
-     * @param string $price
+     * @param string $value
      * @return self
      */
-    public function setPrice(string $price): self { $this->price=$price; return $this; }
+    public function setPrice(string $value): self { $this->price=$value;return $this; }
     /**
      * @return int
      */
     public function getDuration(): int { return $this->duration; }
     /**
-     * @param int $duration
+     * @param int $value
      * @return self
      */
-    public function setDuration(int $duration): self { $this->duration=$duration; return $this; }
+    public function setDuration(int $value): self { $this->duration=$value;return $this; }
 
     /**
      * @return array
      */
     public function toArray(): array
     {
-        return ['id'=>$this->id,'name'=>$this->name,'description'=>$this->description,
-            'price'=>$this->getPrice(),'duration'=>$this->duration];
+        return ['id'=>$this->id,
+            'name'=>$this->name,
+            'description'=>$this->description,
+            'price'=>$this->getPrice(),
+            'duration'=>$this->duration];
     }
 }

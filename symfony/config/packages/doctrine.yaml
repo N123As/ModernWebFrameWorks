@@ -3,6 +3,7 @@ doctrine:
         url: '%env(resolve:DATABASE_URL)%'
     orm:
         auto_generate_proxy_classes: true
+        proxy_dir: '%env(default:kernel.cache_dir:ORM_PROXY_DIR)%/doctrine/orm/Proxies'
         enable_lazy_ghost_objects: true
         auto_mapping: true
         mappings:
@@ -12,3 +13,8 @@ doctrine:
                 dir: '%kernel.project_dir%/src/Entity'
                 prefix: 'App\Entity'
                 alias: App
+
+when@prod:
+    doctrine:
+        orm:
+            auto_generate_proxy_classes: false

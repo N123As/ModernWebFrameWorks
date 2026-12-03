@@ -1,10 +1,11 @@
 <?php
 
-use App\Http\Controllers\ServiceController;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/services',[ServiceController::class,'index']);
-Route::post('/services',[ServiceController::class,'store']);
-Route::get('/services/{id}',[ServiceController::class,'show'])->whereNumber('id');
-Route::match(['put','patch'],'/services/{id}',[ServiceController::class,'update'])->whereNumber('id');
-Route::delete('/services/{id}',[ServiceController::class,'destroy'])->whereNumber('id');
+Route::pattern('id','[0-9]+');
+Route::apiResource('clients',\App\Http\Controllers\ClientController::class)->parameters(['clients'=>'id']);
+Route::apiResource('cars',\App\Http\Controllers\CarController::class)->parameters(['cars'=>'id']);
+Route::apiResource('services',\App\Http\Controllers\ServiceController::class)->parameters(['services'=>'id']);
+Route::apiResource('repairs',\App\Http\Controllers\RepairController::class)->parameters(['repairs'=>'id']);
+Route::apiResource('parts',\App\Http\Controllers\PartController::class)->parameters(['parts'=>'id']);
+Route::apiResource('repair-parts',\App\Http\Controllers\RepairPartController::class)->parameters(['repair-parts'=>'id']);

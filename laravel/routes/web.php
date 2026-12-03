@@ -3,10 +3,7 @@
 use App\Http\Controllers\TestController;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', function () {
-    return view('welcome');
-});
-
-Route::get('/test', [TestController::class, 'test'])->name('test');
-
-Route::view('/services','services.index')->name('services.page');
+Route::redirect('/','/garage');
+Route::view('/garage','garage.index')->name('garage');
+Route::redirect('/services','/garage');
+Route::get('/test',[TestController::class,'test'])->name('test');

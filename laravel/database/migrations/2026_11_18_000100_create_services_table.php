@@ -14,7 +14,7 @@ return new class extends Migration
         Schema::create('services',function(Blueprint $table) {
             $table->id();
             $table->string('name',100);
-            $table->text('description')->default('');
+            $table->text('description');
             $table->decimal('price',10,2);
             $table->unsignedInteger('duration');
         });
