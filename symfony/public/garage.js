@@ -255,6 +255,11 @@ let table='clients';
 let editid=null;
 let items={};
 let busy=false;
+let token='';
+let refreshToken='';
+let renewing=null;
+const authbase=document.body.dataset.auth||'/api/auth';
+let user=null;
 let page=1;
 let pagesize=10;
 let filters={};
@@ -271,9 +276,12 @@ function label(kind,row) {
     return row.name||'#'+row.id;
 }
 async function req(method,url,data,show=true) {
-    const options={method,headers:{Accept:'application/json'}};
+    const options={method,headers:{Accept:'application/json',Authorization:'Bearer '+token}};
     if(data!==undefined) { options.headers['Content-Type']='application/json';options.body=JSON.stringify(data); }
-    const res=await fetch(url,options);
+    let res=await fetch(url,options);
+    if(res.status===401 && refreshToken && await renew()) {
+        options.headers.Authorization='Bearer '+token;res=await fetch(url,options);
+    }
     const text=await res.text();
     let body={};
     try { body=text?JSON.parse(text):{}; } catch { throw new Error('Некоректна відповідь сервера'); }
@@ -281,6 +289,7 @@ async function req(method,url,data,show=true) {
         document.querySelector('#request').textContent=method+' '+url+' | HTTP '+res.status;
         document.querySelector('#result').textContent=text?JSON.stringify(body,null,2):'(порожня відповідь)';
     }
+    if(res.status===401) signout('Термін входу завершено');
     if(!res.ok) {
         if(body.errors) throw new Error(Object.entries(body.errors).map(([key,msg])=>(meta[table].fields[key]?.label||key)+': '+msg.join(', ')).join('\n'));
         throw new Error(body.error||body.message||'Помилка запиту');
@@ -341,7 +350,9 @@ function render() {
             td.textContent=value;tr.append(td);
         }
         const actions=document.createElement('td');actions.className='actions';
-        actions.append(button('Деталі',async()=>{await req('GET',path()+'/'+row.id);document.querySelector('#details').open=true;}),button('Змінити',async()=>{const body=await req('GET',path()+'/'+row.id);makeform(body.data);}),button('Видалити',async()=>{
+        actions.append(button('Деталі',async()=>{await req('GET',path()+'/'+row.id);document.querySelector('#details').open=true;}));
+        if(user?.role!=='Client') actions.append(button('Змінити',async()=>{const body=await req('GET',path()+'/'+row.id);makeform(body.data);}));
+        if(user?.role==='Admin') actions.append(button('Видалити',async()=>{
             if(!window.confirm('Видалити запис #'+row.id+'?')) return;
             await req('DELETE',path()+'/'+row.id);notice.textContent='Запис видалено';await refresh();makeform();
         },'danger'));
@@ -352,6 +363,9 @@ function render() {
     document.querySelectorAll('nav button').forEach(btn=>btn.classList.toggle('active',btn.dataset.table===table));
 }
 function syncpager() {
+    document.querySelector('#editcard').hidden=!user||user.role==='Client';
+    document.querySelector('.grid').classList.toggle('readonly',user?.role==='Client');
+    document.querySelector('#logout').disabled=busy;
     document.querySelector('#page').value=page;
     document.querySelector('#page').max=pageinfo.lastPage;
     document.querySelector('#perpage').value=pagesize;
@@ -476,5 +490,43 @@ document.querySelector('#pager').addEventListener('submit',event=>{
         await goto(size===pagesize?next:1,size);
     });
 });
-run(async()=>{await refresh();makeform();});
+async function renew() {
+    if(!renewing) renewing=(async()=>{
+        const response=await fetch(authbase+'/token/refresh',{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({refresh_token:refreshToken})});
+        if(!response.ok) return false;
+        const body=await response.json();token=body.token;refreshToken=body.refresh_token;
+        return true;
+    })().finally(()=>{renewing=null;});
+    return renewing;
+}
+function signout(message='') {
+    token='';refreshToken='';user=null;items={};filters={};page=1;editid=null;
+    document.querySelector('#workspace').hidden=true;
+    document.querySelector('#session').hidden=true;
+    document.querySelector('#loginbox').hidden=false;
+    document.querySelector('#autherror').textContent=message;
+    document.querySelector('#result').textContent='';
+    document.querySelector('#request').textContent='';
+    rows.replaceChildren();form.replaceChildren();
+}
+document.querySelector('#login').addEventListener('submit',async event=>{
+    event.preventDefault();const login=document.querySelector('#login');
+    const data={email:login.elements.email.value,password:login.elements.password.value};
+    login.querySelector('button').disabled=true;document.querySelector('#autherror').textContent='';
+    try {
+        const response=await fetch(authbase+'/login',{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify(data)});
+        const body=await response.json();
+        if(!response.ok) throw new Error(body.error||'Перевірте email і пароль');
+        token=body.token;refreshToken=body.refresh_token||'';user=body.user;login.elements.password.value='';
+        document.querySelector('#loginbox').hidden=true;document.querySelector('#workspace').hidden=false;document.querySelector('#session').hidden=false;
+        document.querySelector('#username').textContent=user.name+' | '+user.role;
+        await run(async()=>{await refresh();makeform();});
+    } catch(error) { signout(error.message); }
+    finally { login.querySelector('button').disabled=false; }
+});
+document.querySelector('#logout').addEventListener('click',()=>run(async()=>{
+    try { await req('POST',authbase+'/logout',refreshToken?{refresh_token:refreshToken}:{},false); }
+    finally { signout(); }
+}));
+
 

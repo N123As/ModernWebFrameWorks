@@ -24,5 +24,9 @@ abstract class DbTestCase extends WebTestCase
         $tool=new SchemaTool($em);
         $tool->dropSchema($meta);
         $tool->createSchema($meta);
+        $user=(new \App\Entity\User())->setName('Test admin')->setEmail('admin@tests.test')->setRole('Admin')->setPassword(password_hash('test-password',PASSWORD_BCRYPT,['cost'=>4]));
+        $em->persist($user);$em->flush();
+        $jwt=static::getContainer()->get(\Lexik\Bundle\JWTAuthenticationBundle\Services\JWTTokenManagerInterface::class);
+        $this->client->setServerParameter('HTTP_AUTHORIZATION','Bearer '.$jwt->create($user));
     }
 }

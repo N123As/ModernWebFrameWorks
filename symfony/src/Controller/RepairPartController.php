@@ -13,8 +13,10 @@ use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\{Request,JsonResponse};
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 #[Route('/api/repair-parts',name: 'repair_parts_')]
+#[IsGranted('ROLE_CLIENT')]
 class RepairPartController extends AbstractController
 {
     /**
@@ -67,6 +69,7 @@ class RepairPartController extends AbstractController
      * @return JsonResponse
      */
     #[Route('',name: 'create',methods: ['POST'])]
+    #[IsGranted('ROLE_MANAGER')]
     public function create(Request $request): JsonResponse
     {
         return $this->save($request,null);
@@ -78,6 +81,7 @@ class RepairPartController extends AbstractController
      * @return JsonResponse
      */
     #[Route('/{id}',name: 'update',requirements: ['id'=>'\d+'],methods: ['PUT','PATCH'])]
+    #[IsGranted('ROLE_MANAGER')]
     public function update(int $id,Request $request): JsonResponse
     {
         $row=$this->em->find(RepairPart::class,$id);
@@ -90,6 +94,7 @@ class RepairPartController extends AbstractController
      * @return JsonResponse
      */
     #[Route('/{id}',name: 'delete',requirements: ['id'=>'\d+'],methods: ['DELETE'])]
+    #[IsGranted('ROLE_ADMIN')]
     public function delete(int $id): JsonResponse
     {
         $row=$this->em->find(RepairPart::class,$id);

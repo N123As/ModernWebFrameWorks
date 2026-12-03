@@ -15,7 +15,10 @@
         "symfony/framework-bundle": "6.4.*",
         "symfony/runtime": "6.4.*",
         "symfony/webapp-pack": "^1.4",
-        "symfony/yaml": "6.4.*"
+        "symfony/yaml": "6.4.*",
+        "lexik/jwt-authentication-bundle": "^3.0",
+        "gesdinet/jwt-refresh-token-bundle": "^1.0",
+        "symfony/rate-limiter": "6.4.*"
     },
     "config": {
         "allow-plugins": {

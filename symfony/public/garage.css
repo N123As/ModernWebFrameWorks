@@ -1,18 +1,18 @@
 *{box-sizing:border-box}
-body{margin:0;background:#f3f5f7;color:#172331;font:15px/1.5 Arial,sans-serif}
+body{margin:0;background:#f3f5f7;color:#172331;font:15px/1.5 arial,sans-serif}
 header{background:#17364b;color:#fff;padding:22px max(24px,calc((100vw - 1260px)/2))}
 h1{font-size:27px;margin:0 0 4px}
 header p{margin:0;color:#cbdde8}
 nav{display:flex;gap:8px;flex-wrap:wrap;max-width:1308px;padding:18px 24px 0;margin:auto}
 button{font:inherit;padding:8px 12px;cursor:pointer;border:1px solid #aebbc7;border-radius:5px;background:white;color:#17364b}
 button:hover{background:#edf3f7}
-button:disabled{opacity:.6;cursor:wait}
-button.active,.primary{background:#17658b;color:white;border-color:#17658b}
 main{max-width:1308px;padding:20px 24px 35px;margin:auto}
 .grid{display:grid;grid-template-columns:330px 1fr;gap:20px}
 .card{background:white;border:1px solid #dbe2e8;border-radius:8px;padding:20px}
+button:disabled{opacity:.6;cursor:wait}
+button.active,.primary{background:#17658b;color:white;border-color:#17658b}
 h2{font-size:20px;margin:0 0 12px}
-label{display:block;font-weight:bold;margin:12px 0 4px}
+ label{display:block;font-weight:bold;margin:12px 0 4px}
 input,select,textarea{width:100%;font:inherit;padding:8px 10px;border:1px solid #b8c4cf;border-radius:4px}
 textarea{resize:vertical}
 .buttons{display:flex;gap:8px;margin-top:18px}
@@ -21,13 +21,13 @@ textarea{resize:vertical}
 .table{overflow-x:auto}
 table{width:100%;border-collapse:collapse;margin-top:16px}
 th,td{text-align:left;padding:10px 8px;border-bottom:1px solid #e2e8ed;vertical-align:top}
-th{font-size:13px;background:#f8fafb;color:#526678}
 .actions{display:flex;gap:5px;flex-wrap:wrap;min-width:170px}
 .actions button{font-size:12px;padding:5px 8px}
 .danger{color:#a02d2d;border-color:#d7b4b4}
 .notice{white-space:pre-line;color:#19613d;margin:0 0 14px}
 .notice:empty{display:none}
 .notice.error{color:#a52828}
+th{font-size:13px;background:#f8fafb;color:#526678}
 details{margin-top:20px}
 summary{cursor:pointer;font-weight:bold}
 pre{white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.6 Consolas,monospace;background:#f2f5f7;padding:15px;border-radius:4px;max-height:350px;overflow:auto}
@@ -51,3 +51,9 @@ main,nav{padding-left:14px;padding-right:14px}
 #pager input{width:78px}
 #pager label{margin:0;font-size:13px;font-weight:normal}
 #pageinfo{font-size:13px;color:#617182}
+
+[hidden]{display:none!important}
+#loginbox{max-width:420px;margin:35px auto}
+#autherror{color:#a52828;white-space:pre-line}
+#session{max-width:1260px;margin:16px auto 0;display:flex;justify-content:space-between;align-items:center;padding:0 14px}
+.grid.readonly{grid-template-columns:1fr}

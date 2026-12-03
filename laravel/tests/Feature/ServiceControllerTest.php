@@ -2,12 +2,10 @@
 
 namespace Tests\Feature;
 
-use Illuminate\Foundation\Testing\RefreshDatabase;
-use Tests\TestCase;
+use Tests\ApiTestCase;
 
-class ServiceControllerTest extends TestCase
+class ServiceControllerTest extends ApiTestCase
 {
-    use RefreshDatabase;
 
     /**
      * @return array
@@ -67,7 +65,7 @@ class ServiceControllerTest extends TestCase
      */
     public function test_bad_json_and_array_body(): void
     {
-        $headers=['CONTENT_TYPE'=>'application/json','HTTP_ACCEPT'=>'application/json'];
+        $headers=['CONTENT_TYPE'=>'application/json','HTTP_ACCEPT'=>'application/json','HTTP_AUTHORIZATION'=>$this->defaultHeaders['Authorization']];
         $this->call('POST','/api/services',[],[],[],$headers,'{bad')->assertStatus(400);
         $this->call('POST','/api/services',[],[],[],$headers,'[]')->assertStatus(400);
     }

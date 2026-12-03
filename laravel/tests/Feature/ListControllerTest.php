@@ -2,12 +2,10 @@
 
 namespace Tests\Feature;
 
-use Illuminate\Foundation\Testing\RefreshDatabase;
-use Tests\TestCase;
+use Tests\ApiTestCase;
 
-class ListControllerTest extends TestCase
+class ListControllerTest extends ApiTestCase
 {
-    use RefreshDatabase;
 
     /**
      * @param string $method
