@@ -5,6 +5,7 @@ namespace App\Controller;
 use App\Entity\Car;
 use App\Entity\Client;
 use App\Support\Input;
+use App\Support\ListQuery;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\DBAL\Exception\ForeignKeyConstraintViolationException;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
@@ -22,13 +23,30 @@ class CarController extends AbstractController
     public function __construct(private EntityManagerInterface $em) {}
 
     /**
+     * @param Request $request
      * @return JsonResponse
      */
     #[Route('',name: 'list',methods: ['GET'])]
-    public function index(): JsonResponse
+    public function index(Request $request): JsonResponse
     {
-        $rows=$this->em->getRepository(Car::class)->findBy([],['id'=>'ASC']);
-        return $this->json(['data'=>array_map(fn($row)=>$row->toArray(),$rows)]);
+        $fields=(require $this->getParameter('kernel.project_dir').'/config/catalog.php')['cars']['fields'];
+        [$filters,$page,$size,$errors]=ListQuery::read($request->query->all(),$fields);
+        if($errors) return $this->json(['errors'=>$errors],422);
+        $query=$this->em->getRepository(Car::class)->createQueryBuilder('e');
+        $cols=['id'=>'e.id','client_id'=>'IDENTITY(e.client)','brand'=>'e.brand','model'=>'e.model','plate'=>'e.plate','year'=>'e.year','vin'=>'e.vin'];
+        foreach($filters as $i=>$filter) {
+            $field=$cols[$filter['field']];$op=$filter['op'];
+            if(str_starts_with($op,'IS ')) $query->andWhere($field.' '.$op);
+            else {
+                $query->andWhere($field.' '.$op.' :f'.$i.($op=='LIKE'?" ESCAPE '!'":''));
+                $query->setParameter('f'.$i,$filter['value']);
+            }
+        }
+        $count=clone $query;
+        $total=(int)$count->select('COUNT(e.id)')->getQuery()->getSingleScalarResult();
+        $rows=$query->orderBy('e.id','ASC')->setFirstResult(($page-1)*$size)->setMaxResults($size)->getQuery()->getResult();
+        return $this->json(['data'=>array_map(fn($row)=>$row->toArray(),$rows),
+            'meta'=>['page'=>$page,'itemsPerPage'=>$size,'total'=>$total,'lastPage'=>max(1,(int)ceil($total/$size))]]);
     }
 
     /**

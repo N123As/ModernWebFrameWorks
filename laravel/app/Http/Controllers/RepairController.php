@@ -6,17 +6,31 @@ use App\Models\Car;
 use App\Models\Repair;
 use App\Models\Service;
 use App\Support\Input;
+use App\Support\ListQuery;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\{Request,JsonResponse};
 
 class RepairController extends Controller
 {
     /**
+     * @param Request $request
      * @return JsonResponse
      */
-    public function index(): JsonResponse
+    public function index(Request $request): JsonResponse
     {
-        return response()->json(['data'=>Repair::orderBy('id')->get()]);
+        [$filters,$page,$size,$errors]=ListQuery::read($request->query(),config('catalog.repairs.fields'));
+        if($errors) return response()->json(['errors'=>$errors],422);
+        $query=Repair::query();
+        foreach($filters as $filter) {
+            $key=$filter['field'];$op=$filter['op'];
+            if($op=='IS NULL') $query->whereNull($key);
+            elseif($op=='IS NOT NULL') $query->whereNotNull($key);
+            elseif($op=='LIKE') $query->whereRaw('`'.$key."` LIKE ? ESCAPE '!'",[$filter['value']]);
+            else $query->where($key,$op,$filter['value']);
+        }
+        $rows=$query->orderBy('id')->paginate($size,['*'],'page',$page);
+        return response()->json(['data'=>$rows->items(),
+            'meta'=>['page'=>$rows->currentPage(),'itemsPerPage'=>$size,'total'=>$rows->total(),'lastPage'=>$rows->lastPage()]]);
     }
 
     /**

@@ -255,6 +255,11 @@ let table='clients';
 let editid=null;
 let items={};
 let busy=false;
+let page=1;
+let pagesize=10;
+let filters={};
+let pageinfo={page:1,itemsPerPage:10,total:0,lastPage:1};
+const filterform=document.querySelector('#filters');
 
 function path(kind=table) { return '/api/'+kind.replace('_','-'); }
 function today() { const now=new Date();return now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0'); }
@@ -323,7 +328,7 @@ function button(text,fn,kind='') {
 }
 function render() {
     document.querySelector('#title').textContent=meta[table].label;
-    document.querySelector('#count').textContent='Записів: '+(items[table]||[]).length;
+    document.querySelector('#count').textContent='Знайдено: '+pageinfo.total;
     const head=document.querySelector('#head');head.replaceChildren();
     for(const key of ['id',...meta[table].cols,'actions']) { const th=document.createElement('th');th.textContent=key==='id'?'ID':key==='actions'?'Дії':meta[table].fields[key]?.label||labels[key]||key;head.append(th); }
     rows.replaceChildren();
@@ -343,21 +348,98 @@ function render() {
         tr.append(actions);rows.append(tr);
     }
     if(!rows.children.length) { const tr=rows.insertRow();const td=tr.insertCell();td.colSpan=meta[table].cols.length+2;td.textContent='Записів ще немає'; }
+    syncpager();
     document.querySelectorAll('nav button').forEach(btn=>btn.classList.toggle('active',btn.dataset.table===table));
 }
+function syncpager() {
+    document.querySelector('#page').value=page;
+    document.querySelector('#page').max=pageinfo.lastPage;
+    document.querySelector('#perpage').value=pagesize;
+    document.querySelector('#pageinfo').textContent='Сторінка '+page+' із '+pageinfo.lastPage;
+    document.querySelector('#prev').disabled=busy||page<=1;
+    document.querySelector('#next').disabled=busy||page>=pageinfo.lastPage;
+}
+function filterinput(name,type,value='') {
+    const input=document.createElement('input');input.name=name;input.id='filter-'+name;input.type=type;
+    input.value=filters[name]??'';input.placeholder=value;
+    if(type==='number') { input.min='0';input.step=name.startsWith('price')?'0.01':'1'; }
+    if(type==='date') { input.min='1000-01-01';input.max='9999-12-31'; }
+    return input;
+}
+function makefilters() {
+    filterform.replaceChildren();
+    const fields={id:{type:'id',label:'ID'},...meta[table].fields};
+    for(const [key,rule] of Object.entries(fields)) {
+        const wrap=document.createElement('div');
+        const title=document.createElement('label');title.textContent=rule.label;title.htmlFor='filter-'+key;
+        wrap.append(title);
+        if(['int','money','date'].includes(rule.type)) {
+            title.htmlFor='filter-'+key+'_min';
+            const range=document.createElement('div');range.className='range';
+            for(const [suffix,hint] of [['min','Від'],['max','До']]) {
+                const input=filterinput(key+'_'+suffix,rule.type==='date'?'date':'number',hint);
+                input.setAttribute('aria-label',rule.label+' '+hint.toLowerCase());range.append(input);
+            }
+            wrap.append(range);
+        } else if(rule.type==='ref'||rule.type==='enum') {
+            const select=document.createElement('select');select.id='filter-'+key;select.name=key;
+            const any=document.createElement('option');any.value='';any.textContent='Усі';select.append(any);
+            const values=rule.type==='ref'?(items[rule.ref]||[]).map(row=>[row.id,label(rule.ref,row)]):rule.choices.map(value=>[value,states[value]||value]);
+            for(const [value,text] of values) { const option=document.createElement('option');option.value=value;option.textContent=text;select.append(option); }
+            select.value=filters[key]??'';wrap.append(select);
+        } else {
+            const input=filterinput(key,rule.type==='id'?'number':'text',rule.type==='id'?'ID':'Пошук');
+            if(rule.type==='id') input.min='1';
+            wrap.append(input);
+            if(rule.nullable) {
+                const select=document.createElement('select');select.name=key+'_null';select.setAttribute('aria-label',rule.label+': порожні значення');
+                for(const [value,text] of [['','Усі значення'],['1','Порожні'],['0','Заповнені']]) { const option=document.createElement('option');option.value=value;option.textContent=text;select.append(option); }
+                select.value=filters[select.name]??'';wrap.append(select);
+            }
+        }
+        filterform.append(wrap);
+    }
+    const buttons=document.createElement('div');buttons.className='buttons filterbuttons';
+    const apply=document.createElement('button');apply.type='submit';apply.textContent='Застосувати';apply.className='primary';
+    const reset=button('Скинути',async()=>{filters={};page=1;makefilters();await loadpage();});
+    buttons.append(apply,reset);filterform.append(buttons);
+}
+async function loadpage() {
+    const params=new URLSearchParams({...filters,page,itemsPerPage:pagesize});
+    const body=await req('GET',path()+'?'+params);
+    pageinfo=body.meta;
+    if(page>pageinfo.lastPage) { page=pageinfo.lastPage;return loadpage(); }
+    items[table]=body.data;render();
+}
+async function goto(next,size=pagesize) {
+    const oldpage=page;const oldsize=pagesize;
+    page=next;pagesize=size;
+    try { await loadpage(); }
+    catch(error) { page=oldpage;pagesize=oldsize;throw error; }
+}
+async function loadrefs() {
+    const refs=[...new Set(Object.values(meta[table].fields).filter(rule=>rule.type==='ref').map(rule=>rule.ref))];
+    await Promise.all(refs.map(async key=>{
+        const all=[];let current=1;let last=1;
+        do {
+            const body=await req('GET',path(key)+'?page='+current+'&itemsPerPage=100',undefined,false);
+            all.push(...body.data);last=body.meta.lastPage;current++;
+        } while(current<=last);
+        items[key]=all;
+    }));
+}
 async function refresh() {
-    await Promise.all(Object.keys(meta).map(async key=>{ const body=await req('GET',path(key),undefined,false);items[key]=body.data; }));
-    render();
+    await loadrefs();await loadpage();makefilters();
 }
 async function run(fn) {
     if(busy) return;busy=true;notice.textContent='';notice.className='notice';
     document.querySelectorAll('main button,main input,main select,main textarea,nav button').forEach(x=>x.disabled=true);
     try { await fn(); }
     catch(error) { notice.textContent=error.message;notice.className='notice error'; }
-    finally { busy=false;document.querySelectorAll('main button,main input,main select,main textarea,nav button').forEach(x=>x.disabled=false); }
+    finally { busy=false;document.querySelectorAll('main button,main input,main select,main textarea,nav button').forEach(x=>x.disabled=false);syncpager(); }
 }
 for(const [key,info] of Object.entries(meta)) {
-    const btn=button(info.label,async()=>{table=key;await refresh();makeform();await req('GET',path());});btn.dataset.table=key;document.querySelector('nav').append(btn);
+    const btn=button(info.label,async()=>{table=key;page=1;filters={};await refresh();makeform();});btn.dataset.table=key;document.querySelector('nav').append(btn);
 }
 form.addEventListener('submit',event=>{
     event.preventDefault();run(async()=>{
@@ -374,5 +456,25 @@ form.addEventListener('submit',event=>{
     });
 });
 document.querySelector('#reload').addEventListener('click',()=>run(async()=>{await refresh();makeform();}));
-run(async()=>{await refresh();makeform();await req('GET',path());});
+filterform.addEventListener('submit',event=>{
+    event.preventDefault();
+    run(async()=>{
+        const values={};
+        for(const field of filterform.elements) if(field.name&&field.value.trim()!=='') values[field.name]=field.value.trim();
+        const previous=filters;const oldpage=page;filters=values;page=1;
+        try { await loadpage(); }
+        catch(error) { filters=previous;page=oldpage;throw error; }
+    });
+});
+document.querySelector('#prev').addEventListener('click',()=>run(async()=>{await goto(page-1);}));
+document.querySelector('#next').addEventListener('click',()=>run(async()=>{await goto(page+1);}));
+document.querySelector('#pager').addEventListener('submit',event=>{
+    event.preventDefault();run(async()=>{
+        const next=Number(document.querySelector('#page').value);
+        const size=Number(document.querySelector('#perpage').value);
+        if(!Number.isInteger(next)||next<1||!Number.isInteger(size)||size<1||size>100) throw new Error('Сторінка від 1, записів від 1 до 100');
+        await goto(size===pagesize?next:1,size);
+    });
+});
+run(async()=>{await refresh();makeform();});
 

@@ -38,3 +38,16 @@ main,nav{padding-left:14px;padding-right:14px}
 .card{padding:16px}
 }
 
+
+.grid>section{min-width:0}
+#filterbox{margin:16px 0}
+#filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px 14px}
+#filters label{font-size:13px}
+#filters select+select,#filters input+select{margin-top:6px}
+.range{display:flex;gap:6px}
+.range input{min-width:0}
+.filterbuttons{grid-column:1/-1;margin-top:6px}
+#pager{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:18px}
+#pager input{width:78px}
+#pager label{margin:0;font-size:13px;font-weight:normal}
+#pageinfo{font-size:13px;color:#617182}
